@@ -1,38 +1,62 @@
-const wrapper = document.querySelector('.hero-wrapper');
-const title   = document.querySelector('.hero-title');
-const message = document.querySelector('.hero-message');
-const logo    = document.querySelector('.hero-logo');
-const fadeBg  = document.querySelector('.hero-fade-bg');
+// Top page: hero slideshow + real-photo assignment from photos.json
+(function () {
+  const CLD_URL = "https://res.cloudinary.com/dlbkklzyo/raw/upload/retvil/data/photos.json";
+  const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
-const ease = t => t < 0.5 ? 2*t*t : 1 - (-2*t+2)**2/2;
+  function allPhotos(data) {
+    const list = [];
+    (data.sections || []).forEach(sec => (sec.photos || []).forEach(p => list.push(p)));
+    return list;
+  }
 
-const MSG_START_Y  = 200;
-const MSG_FINAL_Y  = -105;
-const LOGO_START_Y = 300;
-const LOGO_GAP     = 28;
+  function findPhoto(photos, keywords) {
+    for (const kw of keywords.split("|")) {
+      const hit = photos.find(p => (p.alt || "").includes(kw.trim()));
+      if (hit) return hit;
+    }
+    return null;
+  }
 
-function getLogoFinalY() {
-  const msgH = message.offsetHeight || 86;
-  return MSG_FINAL_Y + msgH + LOGO_GAP;
-}
+  fetch(CLD_URL, { cache: "no-cache" })
+    .then(r => (r.ok ? r.json() : Promise.reject(new Error("photos"))))
+    .then(data => {
+      const photos = allPhotos(data);
 
-let logoFinalY = getLogoFinalY();
-window.addEventListener('resize', () => { logoFinalY = getLogoFinalY(); });
+      // Assign highlight / teaser photos by alt keyword (fallback stays as-is)
+      document.querySelectorAll("img[data-photo]").forEach(img => {
+        const hit = findPhoto(photos, img.dataset.photo);
+        if (hit) { img.src = hit.path; if (hit.alt) img.alt = hit.alt; }
+      });
+      const petImg = document.querySelector("img[data-photo-pet]");
+      const petPhotos = (data.house_rule_photos && data.house_rule_photos.pet) || [];
+      if (petImg && petPhotos.length) {
+        petImg.src = petPhotos[0].path;
+        if (petPhotos[0].alt) petImg.alt = petPhotos[0].alt;
+      }
+      document.querySelectorAll("[data-photo-bg]").forEach(el => {
+        const hit = findPhoto(photos, el.dataset.photoBg);
+        if (hit) el.style.backgroundImage = `url('${hit.path}')`;
+      });
 
-window.addEventListener('scroll', () => {
-  const maxScroll = wrapper.offsetHeight - window.innerHeight;
-  const raw = Math.min(Math.max(window.scrollY / maxScroll, 0), 1);
-  const p   = ease(raw);
-
-  title.style.transform = `translate(-50%, calc(-50% + ${-p * 150}px))`;
-
-  message.style.opacity   = p;
-  message.style.transform = `translateX(-50%) translateY(${MSG_START_Y - p * (MSG_START_Y - MSG_FINAL_Y)}px)`;
-
-  const p2 = ease(Math.min(Math.max((raw - 0.15) / 0.85, 0), 1));
-  logo.style.opacity   = p2;
-  logo.style.transform = `translateX(-50%) translateY(${LOGO_START_Y - p2 * (LOGO_START_Y - logoFinalY)}px)`;
-
-  fadeBg.style.backdropFilter = `blur(${p * 6}px)`;
-  fadeBg.style.background     = `rgba(255,255,255,${p * 0.35})`;
-}, { passive: true });
+      // Hero slideshow: exterior / deck / night scenes
+      const wrap = document.getElementById("hero-slides");
+      if (!wrap || reduceMotion) return;
+      const wanted = ["外観全景", "デッキ（夜）", "ライトアップ", "雪景色", "デッキBBQ"];
+      const slides = wanted.map(kw => findPhoto(photos, kw)).filter(Boolean);
+      if (!slides.length) return;
+      slides.forEach(p => {
+        const div = document.createElement("div");
+        div.className = "hero-slide";
+        div.style.backgroundImage = `url('${p.path}')`;
+        wrap.appendChild(div);
+      });
+      const els = Array.from(wrap.children);
+      let cur = 0;
+      setInterval(() => {
+        els[cur].classList.remove("active");
+        cur = (cur + 1) % els.length;
+        els[cur].classList.add("active");
+      }, 6000);
+    })
+    .catch(() => { /* keep the default hero image */ });
+})();

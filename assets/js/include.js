@@ -38,7 +38,17 @@ document.addEventListener("DOMContentLoaded", () => {
   load("header-include", "partials/header.html", () => {
     initHamburger();
     initLangButtons();
+    markActiveNav();
   });
+
+  function markActiveNav() {
+    const here = location.pathname.split("/").pop() || "index.html";
+    document.querySelectorAll(".nav a, .mobile-nav a, .footer-nav a").forEach(a => {
+      const href = a.getAttribute("href");
+      const target = href === "/" ? "index.html" : href;
+      if (target === here) a.classList.add("active");
+    });
+  }
 
   function initHamburger() {
     const btn = document.getElementById("hamburger-btn");
@@ -88,7 +98,7 @@ document.addEventListener("DOMContentLoaded", () => {
     });
   }
 
-  load("footer-include", "partials/footer.html");
+  load("footer-include", "partials/footer.html", markActiveNav);
 
   fetch("partials/cta.html")
     .then(res => res.text())
@@ -118,5 +128,27 @@ document.addEventListener("DOMContentLoaded", () => {
       ctaFloat.addEventListener("click", () => {
         if (minimized) restore();
       });
+
+      const updateCta = () => {
+        ctaFloat.classList.toggle("show", window.scrollY > 320);
+      };
+      window.addEventListener("scroll", updateCta, { passive: true });
+      updateCta();
     });
+});
+
+// ── scroll reveal ────────────────────────────────────────
+document.addEventListener("DOMContentLoaded", () => {
+  const els = document.querySelectorAll(".reveal");
+  if (!("IntersectionObserver" in window) ||
+      window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+    els.forEach(el => el.classList.add("in"));
+    return;
+  }
+  const io = new IntersectionObserver(entries => {
+    entries.forEach(en => {
+      if (en.isIntersecting) { en.target.classList.add("in"); io.unobserve(en.target); }
+    });
+  }, { threshold: 0.12 });
+  els.forEach(el => io.observe(el));
 });
