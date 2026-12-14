@@ -624,7 +624,50 @@ function cancelFacilityEdit() {
   setPageBarIdle("facility-bar-acts", enterFacilityEdit);
 }
 
+
+// ── 英語未入力の警告 ─────────────────────────────────────
+// 写真の説明は英訳辞書（include.js の RV_ALT_EN）にあるものは警告しない
+const KNOWN_ALT_JA = new Set(["和室", "リビング", "リビング広角", "バーカウンター・TV", "キッチン", "暖炉", "ビールサーバー", "ロフト", "洗面", "洗面・ランドリー", "バスルーム", "浴室", "お風呂", "トイレ", "インテリア", "外観全景", "デッキ", "デッキBBQ", "デッキ（昼）", "デッキ（夜）", "デッキ夜景", "外遊び", "BBQ小屋", "BBQ小屋 焚き火", "BBQ小屋（夜）", "看板（昼）", "看板（夜）", "雪景色", "食器棚", "キッチン家電", "ワインセラー", "ワイングラス", "BBQグリル", "BBQツール", "薪", "ライトアップ", "駐車場", "ダブル1台 シングル1台", "シングル布団 2組", "ロフト シングル布団 2組", "20260429＿landbreeze708様 Model (建屋)Rev2"]);
+
+function warnMissingEnglish(missing) {
+  if (!missing.length) return true;
+  const list = missing.slice(0, 10).map(m => "・" + m).join("\n");
+  const more = missing.length > 10 ? "\n…ほか " + (missing.length - 10) + " 件" : "";
+  return confirm(
+    "未入力の項目があります。片方の言語の表示で、もう片方の言語のまま表示されます。\n\n" +
+    list + more +
+    "\n\nこのまま保存しますか？（キャンセルで編集に戻ります）"
+  );
+}
+
+function missingAltWarnings(secDefs, spFn) {
+  const missing = [];
+  secDefs.forEach(secDef => {
+    spFn(secDef.id).photos.forEach(photo => {
+      const alt = (photo.alt || "").trim();
+      if (alt && /[\u3040-\u30ff\u4e00-\u9fff]/.test(alt) && !KNOWN_ALT_JA.has(alt)) {
+        missing.push("写真の説明「" + alt + "」の英訳がありません");
+      }
+    });
+  });
+  return missing;
+}
+
 async function commitFacilityChanges() {
+  const missingEn = [];
+  _facility.secDefs.forEach(secDef => {
+    const name = secDef.title_ja || secDef.id;
+    if ((secDef.title_ja || "").trim() && !(secDef.title_en || "").trim()) missingEn.push(name + "：タイトルの英語が空です");
+    if ((secDef.title_en || "").trim() && !(secDef.title_ja || "").trim()) missingEn.push(name + "：タイトルの日本語が空です");
+    const descJaLines = (secDef.desc_ja || "").split("\n").filter(l => l.trim()).length;
+    const descEnLines = (secDef.desc_en || "").split("\n").filter(l => l.trim()).length;
+    if (descJaLines && !descEnLines) missingEn.push(name + "：説明文の英語が空です");
+    if (descEnLines && !descJaLines) missingEn.push(name + "：説明文の日本語が空です");
+    if ((secDef.note_ja || "").trim() && !(secDef.note_en || "").trim() && secDef.note_ja.trim() !== "ベッドルーム") missingEn.push(name + "：注釈の英語が空です");
+    if ((secDef.note_en || "").trim() && !(secDef.note_ja || "").trim()) missingEn.push(name + "：注釈の日本語が空です");
+  });
+  missingEn.push(...missingAltWarnings(_facility.secDefs, facSP));
+  if (!warnMissingEnglish(missingEn)) return;
   const commitBtn = document.querySelector("#facility-bar-acts .a-btn-commit");
   if (commitBtn) setBusy(commitBtn, true);
   try {
@@ -904,6 +947,17 @@ function cancelGalleryEdit() {
 }
 
 async function commitGalleryChanges() {
+  const missingEn = [];
+  _gallery.secDefs.forEach(secDef => {
+    if ((secDef.title || "").trim() && !(secDef.title_en || "").trim()) {
+      missingEn.push(secDef.title + "：タイトルの英語が空です");
+    }
+    if ((secDef.title_en || "").trim() && !(secDef.title || "").trim()) {
+      missingEn.push(secDef.title_en + "：タイトルの日本語が空です");
+    }
+  });
+  missingEn.push(...missingAltWarnings(_gallery.secDefs, galSP));
+  if (!warnMissingEnglish(missingEn)) return;
   const commitBtn = document.querySelector("#gallery-bar-acts .a-btn-commit");
   if (commitBtn) setBusy(commitBtn, true);
   try {
