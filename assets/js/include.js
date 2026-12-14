@@ -125,9 +125,13 @@ document.addEventListener("DOMContentLoaded", () => {
         minimize();
       });
 
-      ctaFloat.addEventListener("click", () => {
-        if (minimized) restore();
-      });
+      ctaFloat.addEventListener("click", (e) => {
+        if (minimized) {
+          e.preventDefault();
+          e.stopPropagation();
+          restore();
+        }
+      }, true);
 
       const updateCta = () => {
         ctaFloat.classList.toggle("show", window.scrollY > 320);
