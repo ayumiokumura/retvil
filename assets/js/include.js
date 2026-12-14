@@ -1,18 +1,41 @@
 // ── i18n ────────────────────────────────────────────────
 window.rvLang = localStorage.getItem('rv-lang') || 'ja';
 
+const RV_TITLES = {
+  'index.html':      { ja: 'Ret.Village | 那須の森に、1日1組だけの北欧ヴィラ', en: 'Ret.Village | A Nordic villa in the Nasu forest, one group per day' },
+  'facilities.html': { ja: '基本情報 | Ret.Village', en: 'Info | Ret.Village' },
+  'photos.html':     { ja: '写真 | Ret.Village', en: 'Photos | Ret.Village' },
+  'features.html':   { ja: '魅力 | Ret.Village', en: 'Highlights | Ret.Village' },
+  'access.html':     { ja: 'アクセス | Ret.Village', en: 'Access | Ret.Village' },
+  'around.html':     { ja: '周辺情報 | Ret.Village', en: 'Experiences | Ret.Village' },
+  'owner.html':      { ja: 'オーナー紹介 | Ret.Village', en: 'Owner | Ret.Village' },
+  'links.html':      { ja: 'リンク集 | Ret.Village', en: 'Links | Ret.Village' }
+};
+
 window.applyLang = function (lang) {
   window.rvLang = lang;
   localStorage.setItem('rv-lang', lang);
   document.documentElement.lang = lang;
+  const page = location.pathname.split('/').pop() || 'index.html';
+  if (RV_TITLES[page]) document.title = RV_TITLES[page][lang] || RV_TITLES[page].ja;
   document.querySelectorAll('[data-ja], [data-en]').forEach(el => {
     const val = el.getAttribute('data-' + lang);
     if (val !== null) el.textContent = val;
   });
   document.querySelectorAll('.lang-btn').forEach(btn => {
     btn.classList.toggle('active', btn.dataset.lang === lang);
+    btn.setAttribute('aria-pressed', String(btn.dataset.lang === lang));
   });
+  // Reveal the page once the saved language is applied (see head snippet)
+  document.documentElement.classList.remove('rv-pending-en');
 };
+
+// Language buttons live in the fetched header partial, so delegate from
+// document: taps work whenever the header arrives, no init timing to miss.
+document.addEventListener('click', (e) => {
+  const btn = e.target.closest('.lang-btn');
+  if (btn) window.applyLang(btn.dataset.lang);
+});
 
 // ── partials ─────────────────────────────────────────────
 document.addEventListener("DOMContentLoaded", () => {
@@ -35,68 +58,47 @@ document.addEventListener("DOMContentLoaded", () => {
       });
   };
 
-  load("header-include", "partials/header.html", () => {
-    initHamburger();
-    initLangButtons();
-    markActiveNav();
-  });
+  load("header-include", "partials/header.html", markActiveNav);
 
   function markActiveNav() {
     const here = location.pathname.split("/").pop() || "index.html";
     document.querySelectorAll(".nav a, .mobile-nav a, .footer-nav a").forEach(a => {
       const href = a.getAttribute("href");
       const target = href === "/" ? "index.html" : href;
-      if (target === here) a.classList.add("active");
-    });
-  }
-
-  function initHamburger() {
-    const btn = document.getElementById("hamburger-btn");
-    const nav = document.getElementById("mobile-nav");
-    if (!btn || !nav) {
-      setTimeout(initHamburger, 30);
-      return;
-    }
-
-    function openNav() {
-      nav.classList.add("open");
-      btn.classList.add("open");
-      btn.setAttribute("aria-expanded", "true");
-      nav.style.maxHeight = nav.scrollHeight + "px";
-    }
-
-    function closeNav() {
-      nav.classList.remove("open");
-      btn.classList.remove("open");
-      btn.setAttribute("aria-expanded", "false");
-      nav.style.maxHeight = "0";
-    }
-
-    btn.addEventListener("click", (e) => {
-      e.stopPropagation();
-      nav.classList.contains("open") ? closeNav() : openNav();
-    });
-
-    nav.querySelectorAll("a").forEach(a => {
-      a.addEventListener("click", () => closeNav());
-    });
-
-    document.addEventListener("click", (e) => {
-      if (!e.target.closest("#header-include") && nav.classList.contains("open")) {
-        closeNav();
+      if (target === here) {
+        a.classList.add("active");
+        a.setAttribute("aria-current", "page");
       }
     });
   }
 
-  function initLangButtons() {
-    document.querySelectorAll('.lang-btn').forEach(btn => {
-      btn.addEventListener('click', () => window.applyLang(btn.dataset.lang));
-    });
-    // Reflect current lang on buttons
-    document.querySelectorAll('.lang-btn').forEach(btn => {
-      btn.classList.toggle('active', btn.dataset.lang === window.rvLang);
-    });
+  // Hamburger lives in the fetched header partial. Delegate from document
+  // so taps are never lost to fetch/init timing, and drive open/close purely
+  // with a class (CSS owns the height) instead of measuring scrollHeight.
+  function setNav(open) {
+    const btn = document.getElementById("hamburger-btn");
+    const nav = document.getElementById("mobile-nav");
+    if (!btn || !nav) return;
+    nav.classList.toggle("open", open);
+    btn.classList.toggle("open", open);
+    btn.setAttribute("aria-expanded", String(open));
   }
+
+  document.addEventListener("click", (e) => {
+    const nav = document.getElementById("mobile-nav");
+    if (!nav) return;
+    if (e.target.closest("#hamburger-btn")) {
+      setNav(!nav.classList.contains("open"));
+    } else if (e.target.closest(".mobile-nav a")) {
+      setNav(false);
+    } else if (!e.target.closest("#header-include") && nav.classList.contains("open")) {
+      setNav(false);
+    }
+  });
+
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "Escape") setNav(false);
+  });
 
   load("footer-include", "partials/footer.html", markActiveNav);
 

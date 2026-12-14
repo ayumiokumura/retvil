@@ -25,6 +25,11 @@ function initCarousels() {
         else if (diff === n - 1) item.classList.add("prev");
       });
       dots.forEach((dot, i) => dot.classList.toggle("active", i === cur));
+      const section = carousel.closest(".photo-section");
+      if (section) {
+        section.querySelectorAll(".photo-thumb").forEach((thumb, i) =>
+          thumb.classList.toggle("active", i === cur));
+      }
     }
 
     carousel.querySelector(".carousel-btn.prev").addEventListener("click", () => {

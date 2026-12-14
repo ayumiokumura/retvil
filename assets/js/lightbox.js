@@ -26,23 +26,39 @@
   }
 
   function getGroup(img) {
+    // Thumbnail grid: navigate the section's carousel photos (no duplicates)
+    const thumbs = img.closest('.photo-thumbs');
+    if (thumbs) {
+      const section = img.closest('.photo-section');
+      const carousel = section && section.querySelector('.carousel');
+      if (carousel) {
+        const group = Array.from(carousel.querySelectorAll('img')).filter(isLightboxable);
+        const idx = Array.from(thumbs.querySelectorAll('img')).indexOf(img);
+        return { group, idx: idx >= 0 ? idx : 0 };
+      }
+    }
     const container = img.closest('.facility-photo-row, .carousel, .photo-section');
-    if (!container) return [img];
-    return Array.from(container.querySelectorAll('img')).filter(isLightboxable);
+    if (!container) return { group: [img], idx: 0 };
+    const group = Array.from(container.querySelectorAll('.carousel-item img, :scope > img, .facility-photo-row img'))
+      .filter(isLightboxable);
+    const list = group.length ? group : Array.from(container.querySelectorAll('img')).filter(isLightboxable);
+    return { group: list, idx: Math.max(0, list.indexOf(img)) };
   }
 
   // ── Open / Close / Navigate ──────────────────────────────
   function open(img) {
-    group = getGroup(img);
-    idx   = group.indexOf(img);
-    if (idx < 0) idx = 0;
+    const found = getGroup(img);
+    group = found.group;
+    idx   = found.idx;
     render();
     overlay.classList.add('lb-open');
+    document.documentElement.classList.add('lb-open');
     document.body.style.overflow = 'hidden';
   }
 
   function close() {
     overlay.classList.remove('lb-open');
+    document.documentElement.classList.remove('lb-open');
     document.body.style.overflow = '';
     lbImg.src = '';
   }
