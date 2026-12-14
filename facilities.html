@@ -317,11 +317,14 @@ const _FAC_DEFAULTS = {
     (data.facility_sections || []).forEach(sec => {
       const d = _FAC_DEFAULTS[sec.id] || {};
       const titleJa = sec.title_ja !== undefined ? sec.title_ja : (d.title_ja || sec.title || sec.id);
-      const titleEn = sec.title_en !== undefined ? sec.title_en : (d.title_en || titleJa);
+      let titleEn = sec.title_en !== undefined ? sec.title_en : (d.title_en || titleJa);
+      if (titleJa === '寝室' && titleEn === 'Room') titleEn = 'Bedrooms';
       const rawDescJa = sec.desc_ja !== undefined ? sec.desc_ja : (d.desc_ja || '');
-      const rawDescEn = sec.desc_en !== undefined ? sec.desc_en : (d.desc_en || '');
+      let rawDescEn = sec.desc_en !== undefined ? sec.desc_en : (d.desc_en || '');
+      if (rawDescEn === '4Bedroom Max 10Person') rawDescEn = '4 bedrooms, sleeps up to 10';
       const noteJa = sec.note_ja !== undefined ? sec.note_ja : (d.note_ja || '');
-      const noteEn = sec.note_en !== undefined ? sec.note_en : (d.note_en || '');
+      let noteEn = sec.note_en !== undefined ? sec.note_en : (d.note_en || '');
+      if (!noteEn && noteJa === 'ベッドルーム') noteEn = 'Bedrooms';
       const descJa = rawDescJa.split('\n').filter(l => l.trim());
       const descEn = rawDescEn.split('\n').filter(l => l.trim());
       const photos = sec.photos || [];
@@ -379,6 +382,8 @@ const _FAC_DEFAULTS = {
           const img = document.createElement('img');
           img.src = p.path;
           img.alt = p.alt || '';
+          img.dataset.altJa = p.alt || '';
+          img.dataset.altEn = window.rvAltEn ? window.rvAltEn(p.alt || '') : (p.alt || '');
           photoRow.appendChild(img);
         });
         withPhotos.appendChild(photoRow);
@@ -404,7 +409,10 @@ const _FAC_DEFAULTS = {
       const img = document.createElement('img');
       img.src = p.path;
       img.alt = p.alt || '';
+      img.dataset.altJa = p.alt || '';
+      img.dataset.altEn = window.rvAltEn ? window.rvAltEn(p.alt || '') : (p.alt || '');
       photoRow.appendChild(img);
+      if (window.applyLang) window.applyLang(window.rvLang || 'ja');
     });
     body.insertBefore(photoRow, body.firstChild);
   });

@@ -42,12 +42,13 @@ document.addEventListener("DOMContentLoaded", async () => {
     const data = await r.json();
 
     data.sections.forEach(section => {
+      const altEn = p => (window.rvAltEn ? window.rvAltEn(p.alt || "") : (p.alt || ""));
       const items = section.photos.map((p, i) =>
-        `<div class="carousel-item${i === 0 ? " active" : ""}"><img src="${p.path}" alt="${p.alt || ""}"></div>`
+        `<div class="carousel-item${i === 0 ? " active" : ""}"><img src="${p.path}" alt="${p.alt || ""}" data-alt-ja="${p.alt || ""}" data-alt-en="${altEn(p)}"></div>`
       ).join("");
 
       const thumbs = section.photos.map((p, i) =>
-        `<button type="button" class="photo-thumb${i === 0 ? " active" : ""}" aria-label="${(p.alt || "写真") + "を拡大"}"><img src="${p.path}" alt="${p.alt || ""}" loading="lazy"></button>`
+        `<button type="button" class="photo-thumb${i === 0 ? " active" : ""}" aria-label="${(p.alt || "写真") + "を拡大"}" data-aria-ja="${(p.alt || "写真") + "を拡大"}" data-aria-en="Enlarge photo: ${altEn(p) || "Photo"}"><img src="${p.path}" alt="${p.alt || ""}" data-alt-ja="${p.alt || ""}" data-alt-en="${altEn(p)}" loading="lazy"></button>`
       ).join("");
 
       const lang = window.rvLang || 'ja';
@@ -62,8 +63,8 @@ document.addEventListener("DOMContentLoaded", async () => {
         <div class="photo-line"></div>
         <div class="carousel">
           ${items}
-          <button class="carousel-btn prev" aria-label="前へ">&#8249;</button>
-          <button class="carousel-btn next" aria-label="次へ">&#8250;</button>
+          <button class="carousel-btn prev" aria-label="前へ" data-aria-ja="前へ" data-aria-en="Previous">&#8249;</button>
+          <button class="carousel-btn next" aria-label="次へ" data-aria-ja="次へ" data-aria-en="Next">&#8250;</button>
         </div>
         <div class="photo-thumbs">${thumbs}</div>
       `;

@@ -12,6 +12,55 @@ const RV_TITLES = {
   'links.html':      { ja: 'リンク集 | Ret.Village', en: 'Links | Ret.Village' }
 };
 
+// English translations for photo descriptions entered in Japanese in the admin screen
+const RV_ALT_EN = {
+  '和室': 'Japanese-style room',
+  'リビング': 'Living room',
+  'リビング広角': 'Living room (wide view)',
+  'バーカウンター・TV': 'Bar counter and TV',
+  'キッチン': 'Kitchen',
+  '暖炉': 'Fireplace',
+  'ビールサーバー': 'Beer server',
+  'ロフト': 'Loft',
+  '洗面': 'Washroom',
+  '洗面・ランドリー': 'Washroom and laundry',
+  'バスルーム': 'Bathroom',
+  '浴室': 'Bathroom',
+  'お風呂': 'Bath',
+  'トイレ': 'Toilet',
+  'インテリア': 'Interior',
+  '外観全景': 'Exterior',
+  'デッキ': 'Deck',
+  'デッキBBQ': 'BBQ on the deck',
+  'デッキ（昼）': 'Deck (daytime)',
+  'デッキ（夜）': 'Deck (night)',
+  'デッキ夜景': 'Deck at night',
+  '外遊び': 'Playing outside',
+  'BBQ小屋': 'BBQ hut',
+  'BBQ小屋 焚き火': 'Campfire at the BBQ hut',
+  'BBQ小屋（夜）': 'BBQ hut at night',
+  '看板（昼）': 'Sign (daytime)',
+  '看板（夜）': 'Sign (night)',
+  '雪景色': 'Snowy scenery',
+  '食器棚': 'Cupboard',
+  'キッチン家電': 'Kitchen appliances',
+  'ワインセラー': 'Wine cellar',
+  'ワイングラス': 'Wine glasses',
+  'BBQグリル': 'BBQ grill',
+  'BBQツール': 'BBQ tools',
+  '薪': 'Firewood',
+  'ライトアップ': 'Garden illumination',
+  '駐車場': 'Parking',
+  'ダブル1台 シングル1台': 'One double bed and one single bed',
+  'シングル布団 2組': 'Two single futon sets',
+  'ロフト シングル布団 2組': 'Loft with two single futon sets',
+  '20260429＿landbreeze708様 Model (建屋)Rev2': 'Floor plan'
+};
+
+window.rvAltEn = function (altJa) {
+  return RV_ALT_EN[altJa] || altJa || '';
+};
+
 window.applyLang = function (lang) {
   window.rvLang = lang;
   localStorage.setItem('rv-lang', lang);
@@ -21,6 +70,12 @@ window.applyLang = function (lang) {
   document.querySelectorAll('[data-ja], [data-en]').forEach(el => {
     const val = el.getAttribute('data-' + lang);
     if (val !== null) el.textContent = val;
+  });
+  document.querySelectorAll('img[data-alt-ja]').forEach(img => {
+    img.alt = lang === 'en' ? window.rvAltEn(img.dataset.altEn || img.dataset.altJa) : img.dataset.altJa;
+  });
+  document.querySelectorAll('[data-aria-ja]').forEach(el => {
+    el.setAttribute('aria-label', lang === 'en' ? (el.dataset.ariaEn || el.dataset.ariaJa) : el.dataset.ariaJa);
   });
   document.querySelectorAll('.lang-btn').forEach(btn => {
     btn.classList.toggle('active', btn.dataset.lang === lang);
